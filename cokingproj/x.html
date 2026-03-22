@@ -1,0 +1,497 @@
+Nice — I matched the layout in your image: big FoodPin logo on the left, a wide neomorphic search bar centered, and the icon row (home, heart, filter, add, profile) aligned to the right — all inline on desktop and responsive on smaller screens. I kept your original functionality (fetching from TheMealDB, modal, tags, masonry, Load more) intact and **added**:
+
+* Google Material Icons (via Google Fonts) for all icons.
+* Heart “favorite” button overlay on each card (stores favorites in `localStorage`).
+* Favorites quick view icon (toggles to show only favorites).
+* A filter/settings icon next to the search for future filter expansion.
+* Improved spacing/scale/ratios to match the provided image & make it feel professional.
+* Subtle animations, accessible attributes, and responsive behavior.
+
+Drop this single HTML file into your project (no other assets required). It preserves your existing JS logic and API usage but extends the UI and feature surface.
+
+```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>FoodPin — Prototype</title>
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Google Material Icons -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Icons+Outlined" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#f3ebe5;
+    --surface:#efe6dd;
+    --accent:#f6b48f;
+    --muted:#b8a79a;
+    --shadow1: 10px 10px 20px rgba(0,0,0,0.06);
+    --shadow2: -8px -8px 18px rgba(255,255,255,0.9);
+  }
+  html,body { height: 100%; }
+  body{
+    background:var(--bg);
+    font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    color: #1f2937;
+  }
+
+  /* Header layout similar to image */
+  .topbar{
+    display:flex;
+    align-items:center;
+    gap:1rem;
+    justify-content:space-between;
+    width:100%;
+  }
+  .brand {
+    display:flex;
+    align-items:center;
+    gap:.75rem;
+  }
+  .brand h1{
+    font-weight:800;
+    font-size:36px;
+    letter-spacing:-0.6px;
+    color:#0f172a;
+    margin:0;
+  }
+
+  /* Icon row (right side) */
+  .icon-row { display:flex; gap:0.75rem; align-items:center; }
+  .icon-btn{
+    width:44px;
+    height:44px;
+    border-radius:10px;
+    display:inline-grid;
+    place-items:center;
+    background:var(--surface);
+    box-shadow: var(--shadow1), var(--shadow2);
+    cursor:pointer;
+    border: none;
+  }
+  .icon-btn .material-icons-outlined { font-size:20px; color:#1f2937; }
+
+  /* Search bar (large, centered) */
+  .search-wrap {
+    display:flex; align-items:center; gap:0.6rem;
+    width:100%;
+    max-width:920px;
+    margin: 8px 0;
+    padding:12px 18px;
+    border-radius:40px;
+    background: linear-gradient(180deg,var(--surface),#f7efe6);
+    box-shadow: var(--shadow1), var(--shadow2);
+  }
+  .search-input {
+    flex:1;
+    border: none;
+    background: transparent;
+    outline:none;
+    font-size:1.05rem;
+    color:#334155;
+    padding:6px 10px;
+  }
+  .search-input::placeholder { color: #b8a79a; font-size:0.98rem; }
+
+  .search-action{
+    width:48px; height:48px; border-radius:999px; display:grid; place-items:center;
+    background:var(--accent); border:none; cursor:pointer;
+    box-shadow: var(--shadow1), var(--shadow2);
+  }
+  .search-action .material-icons-outlined{ color:white; font-size:22px; }
+
+  /* Tag pills */
+  .tags { display:flex; gap:0.6rem; flex-wrap:wrap; margin-top:14px; }
+  .tagBtn{
+    padding:8px 12px; border-radius:999px; background:var(--surface); box-shadow: var(--shadow1), var(--shadow2);
+    border:none; cursor:pointer; font-size:0.9rem; color:#334155;
+  }
+
+  /* Masonry adjustments */
+  .masonry { column-count:4; column-gap:1rem; }
+  @media (max-width:1280px){ .masonry{column-count:3} }
+  @media (max-width:1024px){ .masonry{column-count:2} }
+  @media (max-width:640px){ .masonry{column-count:1} }
+
+  .card{ break-inside:avoid; margin:0 0 1rem; display:inline-block; width:100%; border-radius:12px; overflow:hidden; transition:transform .2s ease; }
+  .card:hover{ transform: translateY(-8px); }
+
+  .card .card-body { padding:10px; background:linear-gradient(180deg,#fff,#fbf7f4); }
+  .card .title { font-weight:600; font-size:16px; color:#0f172a; }
+  .card .meta { font-size:12px; color:#6b7280; margin-top:6px; }
+
+  /* Image wrapper and heart overlay */
+  .imgwrap{ position:relative; overflow:hidden; border-radius:12px; }
+  .imgwrap img{ width:100%; height:auto; display:block; object-fit:cover; }
+  .fav-btn {
+    position:absolute; top:10px; right:10px; width:36px; height:36px; border-radius:50%;
+    display:grid; place-items:center; cursor:pointer;
+    background: rgba(255,255,255,0.95); box-shadow:0 6px 16px rgba(0,0,0,0.08);
+    transition: transform .12s ease, background .12s;
+    border: none;
+  }
+  .fav-btn .material-icons-outlined { color:#e11d48; font-size:18px; opacity:0.95; }
+  .fav-btn:hover { transform: scale(1.06); }
+
+  /* Modal tweaks */
+  .modal-neo { border-radius:14px; box-shadow: var(--shadow1), var(--shadow2); background:linear-gradient(180deg,#fff,#fbf7f4); padding:18px; }
+
+  /* Small utilities */
+  .small { font-size:12px; color:#64748b; }
+  .hidden { display:none !important; }
+  .filters-toggle { width:44px; height:44px; border-radius:10px; display:grid; place-items:center; cursor:pointer; background:var(--surface); box-shadow: var(--shadow1), var(--shadow2); }
+</style>
+</head>
+
+<body class="min-h-screen antialiased">
+  <div class="max-w-7xl mx-auto p-6">
+    <!-- Top header row -->
+    <div class="topbar mb-4">
+      <div class="brand">
+        <h1 class="select-none">FoodPin</h1>
+      </div>
+
+      <!-- Search + icons in a single horizontal block (like the image) -->
+      <div style="flex:1; display:flex; justify-content:center;">
+        <div class="search-wrap" role="search" aria-label="Search recipes">
+          <input id="ingredientInput" class="search-input" placeholder="Filter by ingredient (e.g. egg, chicken)" />
+          <button id="filterBtn" class="search-action" title="Search">
+            <span class="material-icons-outlined">search</span>
+          </button>
+
+          <!-- small filter icon to the right of search (square) -->
+          <button id="openFilters" class="filters-toggle ml-3" title="Filters">
+            <span class="material-icons-outlined">tune</span>
+          </button>
+
+          <!-- Reset visible only on small widths if needed; otherwise use an icon -->
+          <button id="resetBtn" class="ml-3 icon-btn" title="Reset search" aria-label="Reset search">
+            <span class="material-icons-outlined">refresh</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Icon row (right) -->
+      <div class="icon-row ml-6">
+        <button id="homeBtn" class="icon-btn" title="Home" aria-label="Home"><span class="material-icons-outlined">home</span></button>
+        <button id="favoritesToggle" class="icon-btn" title="Favorites" aria-label="Favorites"><span id="favIcon" class="material-icons-outlined">favorite_border</span></button>
+        <button id="trendingBtn" class="icon-btn" title="Trending" aria-label="Trending"><span class="material-icons-outlined">trending_up</span></button>
+        <button id="addBtn" class="icon-btn" title="Add recipe" aria-label="Add recipe"><span class="material-icons-outlined">add_box</span></button>
+        <button id="profileBtn" class="icon-btn" title="Profile" aria-label="Profile"><span class="material-icons-outlined">account_circle</span></button>
+      </div>
+    </div>
+
+    <!-- Filter panel (hidden by default) -->
+    <div id="filterPanel" class="neo p-4 mb-6 hidden">
+      <div class="flex gap-4 items-center flex-wrap">
+        <label class="small">Difficulty</label>
+        <select id="difficulty" class="p-2 rounded-md small" style="background:var(--surface); box-shadow:var(--shadow1),var(--shadow2); border:none;">
+          <option>Any</option><option>Easy</option><option>Medium</option><option>Hard</option>
+        </select>
+
+        <label class="small">Meal type</label>
+        <select id="mealtype" class="p-2 rounded-md small" style="background:var(--surface); box-shadow:var(--shadow1),var(--shadow2); border:none;">
+          <option>Any</option><option>Main</option><option>Side</option><option>Dessert</option>
+        </select>
+
+        <div style="margin-left:auto; display:flex; gap:8px;">
+          <button id="applyFilters" class="px-4 py-2 neo small">Apply</button>
+          <button id="clearFilters" class="px-4 py-2 neo small">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tags row -->
+    <section class="mb-6">
+      <div class="tags">
+        <button class="tagBtn" data-tag="Quick">Quick</button>
+        <button class="tagBtn" data-tag="Indian">Indian</button>
+        <button class="tagBtn" data-tag="Dessert">Dessert</button>
+        <button class="tagBtn" data-tag="Vegan">Vegan</button>
+        <button class="tagBtn" data-tag="Breakfast">Breakfast</button>
+        <button class="tagBtn" data-tag="Easy">Easy</button>
+        <button class="tagBtn" data-tag="Street Food">Street Food</button>
+        <button class="tagBtn" data-tag="Healthy">Healthy</button>
+      </div>
+    </section>
+
+    <!-- Grid -->
+    <main>
+      <div id="grid" class="masonry"></div>
+
+      <div class="text-center mt-6">
+        <button id="loadMore" class="px-6 py-2 rounded-full neo">Load more</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- Modal (detail) -->
+  <div id="modal" class="fixed inset-0 hidden items-center justify-center z-50">
+    <div class="absolute inset-0" style="background:rgba(10,10,10,0.35);backdrop-filter:blur(2px)"></div>
+    <div class="relative modal-neo max-w-4xl w-full mx-4" style="max-height:90vh; overflow:auto;">
+      <button id="closeModal" class="absolute top-3 right-3 p-2 rounded-full neo">✕</button>
+      <div id="modalContent"></div>
+    </div>
+  </div>
+
+<script>
+/* =========================
+   App logic (keeps original functionality)
+   Enhancements:
+   - Favorites (localStorage)
+   - Favorites toggle
+   - Filter panel open/close
+   - Heart overlay button on cards
+   ========================= */
+
+const API_BASE = 'https://www.themealdb.com/api/json/v1/1/';
+const grid = document.getElementById('grid');
+const modal = document.getElementById('modal');
+const modalContent = document.getElementById('modalContent');
+const closeModal = document.getElementById('closeModal');
+const loadMore = document.getElementById('loadMore');
+
+let meals = [];
+let displayedMeals = [];
+let page = 0;
+const pageSize = 12;
+let showingFavorites = false;
+
+// favorites set stored as stringified array of ids in localStorage
+const FAV_KEY = 'foodpin_favs';
+function loadFavs(){ try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY) || '[]')); } catch(e){ return new Set(); } }
+function saveFavs(set){ localStorage.setItem(FAV_KEY, JSON.stringify([...set])); }
+let favSet = loadFavs();
+
+// Tag heuristics (same as before)
+const tagMap = {
+  'Quick': m=> (m.strMeal.length<30 || (m.strInstructions && m.strInstructions.length<300)),
+  'Indian': m=> m.strArea?.toLowerCase().includes('indian'),
+  'Dessert': m=> m.strCategory?.toLowerCase().includes('dessert'),
+  'Vegan': m=> ['tofu','vegetable','spinach','lentil','beans','chickpea'].some(i=>containsIngredient(m,i)),
+  'Breakfast': m=> ['breakfast','egg','toast'].some(i=>containsIngredient(m,i)),
+  'Easy': m=> m.strInstructions?.length < 400,
+  'Street Food': m=> m.strTags?.toLowerCase().includes('street'),
+  'Healthy': m=> ['salad','grilled','steamed'].some(i=>containsIngredient(m,i))
+};
+
+function containsIngredient(m, q){
+  if(!m) return false;
+  q = q.toLowerCase();
+  for(let i=1;i<=20;i++){
+    const ing = m['strIngredient'+i];
+    if(!ing) continue;
+    if(ing.toLowerCase().includes(q)) return true;
+  }
+  return false;
+}
+
+async function fetchMeals(target=20){
+  meals = [];
+  const letters = 'abcdefghijklmnopqrstuvwxyz';
+  for(let i=0;i<letters.length && meals.length<target;i++){
+    const l = letters[i];
+    try{
+      const res = await fetch(API_BASE + 'search.php?s=' + l);
+      const data = await res.json();
+      if(data.meals) data.meals.forEach(m=>{ if(!meals.find(x=>x.idMeal===m.idMeal)) meals.push(m); });
+    }catch(e){ console.warn('fetch error', e); }
+  }
+  // fallback randoms
+  let attempts=0;
+  while(meals.length<target && attempts<10){
+    try{
+      const res = await fetch(API_BASE + 'random.php');
+      const data = await res.json();
+      if(data.meals) meals.push(data.meals[0]);
+    }catch(e){}
+    attempts++;
+  }
+  meals = meals.slice(0,target);
+  displayedMeals = [...meals];
+}
+
+// render cards with favorite overlay and correct aspect
+function renderGrid(){
+  grid.innerHTML = '';
+  // if viewing favorites only, filter displayedMeals by favSet
+  let source = displayedMeals;
+  if(showingFavorites){
+    source = displayedMeals.filter(m=>favSet.has(m.idMeal));
+  }
+  const toShow = source.slice(page*pageSize, (page+1)*pageSize);
+  toShow.forEach(m=>{
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="imgwrap neo ratio-4-3" style="padding:6px;">
+        <img src="${m.strMealThumb}" alt="${escapeHtml(m.strMeal)}" loading="lazy" />
+        <button class="fav-btn" data-id="${m.idMeal}" title="${favSet.has(m.idMeal) ? 'Remove favorite' : 'Add to favorites'}" aria-label="favorite">
+          <span class="material-icons-outlined">${favSet.has(m.idMeal) ? 'favorite' : 'favorite_border'}</span>
+        </button>
+      </div>
+      <div class="card-body">
+        <div class="title">${escapeHtml(m.strMeal)}</div>
+        <div class="meta small">${escapeHtml(m.strArea || '')} • ${escapeHtml(m.strCategory || '')}</div>
+      </div>
+    `;
+    // card click opens modal, but clicking fav btn should not open modal
+    const favBtn = card.querySelector('.fav-btn');
+    favBtn.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      const id = favBtn.dataset.id;
+      toggleFavorite(id, favBtn);
+    });
+    card.addEventListener('click', ()=> openModal(m.idMeal));
+    grid.appendChild(card);
+  });
+
+  // Show/hide load more
+  const total = source.length;
+  loadMore.style.display = ((page+1)*pageSize < total) ? 'inline-block' : 'none';
+  updateFavIcon();
+}
+
+// modal detail (same logic)
+async function openModal(id){
+  try{
+    const res = await fetch(API_BASE + 'lookup.php?i=' + id);
+    const data = await res.json();
+    const m = data.meals[0];
+    let ingrHTML='';
+    for(let i=1;i<=20;i++){
+      const ing = m['strIngredient'+i];
+      const msr = m['strMeasure'+i];
+      if(ing && ing.trim()) ingrHTML += `<li class="py-1">${msr?'<span class="font-medium">'+escapeHtml(msr.trim())+'</span> ' : ''}${escapeHtml(ing)}</li>`;
+    }
+    modalContent.innerHTML = `
+      <div class="grid md:grid-cols-2 gap-6">
+        <div>
+          <div class="imgwrap ratio-3-4 neo" style="padding:6px;"><img src="${m.strMealThumb}" alt="${escapeHtml(m.strMeal)}"/></div>
+          <h2 class="text-2xl font-bold mt-3">${escapeHtml(m.strMeal)}</h2>
+          <p class="text-sm small">${escapeHtml(m.strArea || '')} • ${escapeHtml(m.strCategory || '')}</p>
+          <div class="mt-3 flex gap-2 flex-wrap">${m.strTags ? m.strTags.split(',').map(t=>`<span class="px-3 py-1 neo rounded-full text-xs">${escapeHtml(t)}</span>`).join('') : ''}</div>
+        </div>
+        <div>
+          <h3 class="font-semibold">Ingredients</h3>
+          <ul class="mt-2 text-sm text-gray-700">${ingrHTML}</ul>
+          <h3 class="font-semibold mt-4">Instructions</h3>
+          <p class="mt-2 text-sm text-gray-700" style="white-space:pre-line">${escapeHtml(m.strInstructions || 'No instructions.')}</p>
+        </div>
+      </div>
+    `;
+    modal.classList.remove('hidden'); modal.classList.add('flex');
+  }catch(e){ console.error(e); }
+}
+
+closeModal.addEventListener('click', ()=> { modal.classList.add('hidden'); modal.classList.remove('flex'); });
+modal.addEventListener('click', (e)=>{ if(e.target===modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }});
+
+function escapeHtml(str){ if(!str) return ''; return String(str).replace(/[&<>"']/g, function(m){ return { '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]; }); }
+
+/* Favorite toggle */
+function toggleFavorite(id, btnEl){
+  if(favSet.has(id)){
+    favSet.delete(id);
+  } else {
+    favSet.add(id);
+  }
+  saveFavs(favSet);
+  // update icon
+  btnEl.innerHTML = `<span class="material-icons-outlined">${favSet.has(id) ? 'favorite' : 'favorite_border'}</span>`;
+  btnEl.title = favSet.has(id) ? 'Remove favorite' : 'Add to favorites';
+  updateFavIcon();
+}
+
+/* Favorites toggle button in header */
+const favoritesToggle = document.getElementById('favoritesToggle');
+favoritesToggle.addEventListener('click', ()=>{
+  showingFavorites = !showingFavorites;
+  // reset paging
+  page = 0;
+  renderGrid();
+  // visual highlight
+  if(showingFavorites){
+    favoritesToggle.style.background = 'linear-gradient(180deg,#ffe7e9,#ffdfe3)';
+    document.getElementById('favIcon').textContent = 'favorite';
+  } else {
+    favoritesToggle.style.background = '';
+    document.getElementById('favIcon').textContent = 'favorite_border';
+  }
+});
+
+function updateFavIcon(){
+  // show count as small badge? For simplicity change tooltip
+  const count = favSet.size;
+  favoritesToggle.title = `Favorites (${count})`;
+}
+
+/* Search/filter handlers */
+document.getElementById('filterBtn').addEventListener('click', ()=>{
+  const q = document.getElementById('ingredientInput').value.trim().toLowerCase();
+  displayedMeals = q ? meals.filter(m => containsIngredient(m,q)) : [...meals];
+  page = 0; renderGrid();
+});
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  document.getElementById('ingredientInput').value = '';
+  displayedMeals = [...meals]; page = 0; renderGrid();
+});
+
+/* Tag buttons */
+document.querySelectorAll('.tagBtn').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    const tag = b.dataset.tag;
+    displayedMeals = meals.filter(m => {
+      const fn = tagMap[tag];
+      try { return fn(m); } catch(e) { return false; }
+    });
+    page = 0; renderGrid();
+  });
+});
+
+/* Load more */
+loadMore.addEventListener('click', ()=> { page++; renderGrid(); window.scrollTo({ top: document.body.scrollHeight, behavior:'smooth' }); });
+
+/* Filter panel toggling */
+const openFilters = document.getElementById('openFilters');
+const filterPanel = document.getElementById('filterPanel');
+openFilters.addEventListener('click', ()=> { filterPanel.classList.toggle('hidden'); });
+
+document.getElementById('applyFilters')?.addEventListener('click', ()=>{
+  // placeholder: apply filter logic (difficulty, mealtype)
+  filterPanel.classList.add('hidden');
+});
+document.getElementById('clearFilters')?.addEventListener('click', ()=>{
+  document.getElementById('difficulty').value = 'Any';
+  document.getElementById('mealtype').value = 'Any';
+});
+
+/* Header icon actions (placeholders) */
+document.getElementById('homeBtn').addEventListener('click', ()=>{ showingFavorites=false; page=0; displayedMeals=[...meals]; renderGrid(); });
+document.getElementById('trendingBtn').addEventListener('click', ()=>{ /* future: trending logic */ alert('Trending - feature placeholder'); });
+document.getElementById('addBtn').addEventListener('click', ()=>{ alert('Add recipe - feature placeholder'); });
+document.getElementById('profileBtn').addEventListener('click', ()=>{ alert('Profile - feature placeholder'); });
+
+/* Initialization */
+(async ()=>{
+  grid.innerHTML = '<p class="text-center small py-12">Loading recipes…</p>';
+  await fetchMeals(24); // fetch a bit more for visual density
+  renderGrid();
+})();
+</script>
+</body>
+</html>
+```
+
+If you want next steps, I can:
+
+* Convert the "Add recipe" button into a working modal/form that posts to a backend or stores locally.
+* Replace “Load more” with **infinite scroll** (loads on scroll).
+* Add animated badges for favorites count in the header.
+* Make the header compact on mobile (icons collapse into a single menu).
+
+Which of those should I implement next?

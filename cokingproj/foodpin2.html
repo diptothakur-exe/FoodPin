@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>FoodPin — Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+  <style>
+    :root{
+      --bg:#f3ebe5;
+      --surface:#efe6dd;
+      --accent:#f6b48f;
+      --muted:#b8a79a;
+      --shadow1: 10px 10px 20px rgba(0,0,0,0.06);
+      --shadow2: -8px -8px 18px rgba(255,255,255,0.9);
+    }
+    body{background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial;}
+    
+    /* Pinterest-style masonry using CSS Grid */
+    .masonry {
+      display: grid;
+      grid-template-columns: repeat(auto-fill,minmax(250px,1fr));
+      grid-auto-rows: 10px;
+      gap: 1rem;
+    }
+    .card {
+      break-inside: avoid;
+      display: block;
+      background: linear-gradient(180deg,var(--surface),#f7efe6);
+      border-radius: 18px;
+      box-shadow: var(--shadow1), var(--shadow2);
+      padding: 0.6rem;
+      position: relative;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, opacity 0.3s ease;
+    }
+    .card.show{opacity:1; transform: translateY(0);}
+    .card:hover{transform: translateY(-6px) scale(1.02); box-shadow: 0 12px 20px rgba(0,0,0,0.12), -6px -6px 15px rgba(255,255,255,0.8);}
+    
+    .imgwrap{position:relative;overflow:hidden;border-radius:12px}
+    .imgwrap img{width:100%;display:block;object-fit:cover}
+    
+    /* Heart button */
+    .heart-btn{
+      position:absolute; top:8px; right:8px;
+      background:white; border-radius:9999px; padding:6px;
+      font-size:1.1rem; box-shadow: var(--shadow1), var(--shadow2);
+      cursor:pointer; transition: transform 0.2s ease, background 0.2s ease;
+    }
+    .heart-btn:hover{transform: scale(1.2); background:var(--accent); color:white;}
+    
+    .tagBtn{white-space:nowrap;flex-shrink:0;}
+    .tags{display:flex;overflow-x:auto;gap:0.5rem;padding-bottom:0.5rem}
+  </style>
+</head>
+<body class="min-h-screen antialiased text-gray-800">
+<div class="max-w-7xl mx-auto p-6">
+  <header class="flex items-center justify-between mb-6 flex-wrap">
+    <div>
+      <h1 class="text-3xl font-extrabold" style="letter-spacing:-0.5px">FoodPin</h1>
+      <p class="text-sm text-gray-600 mt-1">Eye-feeder recipes for busy bachelors & GenZ — browse before signup.</p>
+    </div>
+    <div class="flex items-center gap-3 mt-3">
+      <input id="ingredientInput" class="px-3 py-2 rounded-full neo shadow-inner" placeholder="Filter by ingredient (e.g. egg, chicken)" />
+      <button id="filterBtn" class="px-4 py-2 rounded-full font-semibold shadow-inner" style="background:var(--accent);">Filter</button>
+      <button id="resetBtn" class="px-4 py-2 rounded-full neo">Reset</button>
+    </div>
+  </header>
+
+  <section class="mb-6">
+    <div class="tags">
+      <button class="tagBtn px-3 py-1 rounded-full neo text-sm" data-tag="Quick">Quick</button>
+      <button class="tagBtn px-3 py-1 rounded-full neo text-sm" data-tag="Indian">Indian</button>
+      <button class="tagBtn px-3 py-1 rounded-full neo text-sm" data-tag="Dessert">Dessert</button>
+      <button class="tagBtn px-3 py-1 rounded-full neo text-sm" data-tag="Vegan">Vegan</button>
+      <button class="tagBtn px-3 py-1 rounded-full neo text-sm" data-tag="Breakfast">Breakfast</button>
+      <button class="tagBtn px-3 py-1 rounded-full neo text-sm" data-tag="Easy">Easy</button>
+      <button class="tagBtn px-3 py-1 rounded-full neo text-sm" data-tag="Street Food">Street Food</button>
+      <button class="tagBtn px-3 py-1 rounded-full neo text-sm" data-tag="Healthy">Healthy</button>
+    </div>
+  </section>
+
+  <main>
+    <div id="grid" class="masonry"></div>
+  </main>
+</div>
+
+<script>
+const API_BASE = 'https://www.themealdb.com/api/json/v1/1/';
+const grid = document.getElementById('grid');
+let meals = [], displayedMeals = [], page = 0, pageSize = 12;
+let favorites = JSON.parse(localStorage.getItem('favs') || '[]');
+
+// Fetch all meals dynamically for infinite scroll
+async function fetchMealsBatch(batchSize=50){
+  const letters='abcdefghijklmnopqrstuvwxyz';
+  let batch = [];
+  for(let l of letters){
+    try{
+      const res = await fetch(`${API_BASE}search.php?s=${l}`);
+      const data = await res.json();
+      if(data.meals) batch.push(...data.meals);
+      if(batch.length >= batchSize) break;
+    }catch{}
+  }
+  // fallback random
+  while(batch.length<batchSize){
+    try{const data=await(await fetch(`${API_BASE}random.php`)).json(); if(data.meals) batch.push(data.meals[0]);}catch{}
+  }
+  return batch;
+}
+
+// Render cards
+function renderGrid(){
+  const start = page*pageSize;
+  const toShow = displayedMeals.slice(start,start+pageSize);
+  toShow.forEach(m=>{
+    const card=document.createElement('article');
+    card.className='card';
+    card.innerHTML=`
+      <div class="imgwrap">
+        <img src="${m.strMealThumb}" alt="${m.strMeal}" loading="lazy"/>
+        <button class="heart-btn"><i class="${favorites.includes(m.idMeal)?'fas':'far'} fa-heart"></i></button>
+      </div>
+      <div class="mt-3 px-2">
+        <h3 class="font-semibold text-lg">${m.strMeal}</h3>
+        <p class="text-sm mt-1 text-gray-600">${m.strArea||''} • ${m.strCategory||''}</p>
+      </div>
+
+    const heartBtn = card.querySelector('.heart-btn i');
+    card.querySelector('.heart-btn').addEventListener('click', e=>{
+      e.stopPropagation();
+      toggleFavorite(m.idMeal, heartBtn);
+    });
+    grid.appendChild(card);
+    setTimeout(()=>card.classList.add('show'),50);
+  });
+}
+
+// Toggle favorites
+function toggleFavorite(id, icon){
+  if(favorites.includes(id)){
+    favorites.splice(favorites.indexOf(id),1);
+    icon.className='far fa-heart';
+  } else {
+    favorites.push(id);
+    icon.className='fas fa-heart';
+  }
+  localStorage.setItem('favs', JSON.stringify(favorites));
+}
+
+// Infinite scroll
+window.addEventListener('scroll',()=>{
+  if(window.innerHeight + window.scrollY >= document.body.offsetHeight - 200){
+    page++;
+    renderGrid();
+  }
+});
+
+// Filter by ingredient
+document.getElementById('filterBtn').addEventListener('click',()=>{
+  const q = document.getElementById('ingredientInput').value.trim().toLowerCase();
+  displayedMeals = q ? meals.filter(m=>{
+    for(let i=1;i<=20;i++){if(m['strIngredient'+i]?.toLowerCase().includes(q)) return true} return false;
+  }) : [...meals];
+  page=0; grid.innerHTML=''; renderGrid();
+});
+document.getElementById('resetBtn').addEventListener('click',()=>{
+  document.getElementById('ingredientInput').value='';
+  displayedMeals=[...meals]; page=0; grid.innerHTML=''; renderGrid();
+});
+
+// Tags (simple filter)
+document.querySelectorAll('.tagBtn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    const tag = btn.dataset.tag.toLowerCase();
+    displayedMeals = meals.filter(m=>(m.strTags||'').toLowerCase().includes(tag) || (m.strCategory||'').toLowerCase().includes(tag));
+    page=0; grid.innerHTML=''; renderGrid();
+  });
+});
+
+// Init
+(async ()=>{
+  grid.innerHTML='<p class="text-center text-gray-500 py-12">Loading recipes…</p>';
+  meals = await fetchMealsBatch(200); // full API fetch
+  displayedMeals=[...meals];
+  grid.innerHTML='';
+  renderGrid();
+})();
+</script>
+</body>
+</html>

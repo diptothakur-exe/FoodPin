@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Cooking App</title>
+
+  <!-- Tailwind + Icons -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+
+
+  <style>
+    /* Global Neumorphism Styles (kept from your code) */
+    body {
+      background: #f8f1eb; /* light orange background */
+      font-family: 'Poppins', sans-serif;
+      color: #444;
+    }
+    h1, h2, h3 {
+      font-family: 'Playfair Display', serif;
+    }
+
+    /* Neumorphic container classes */
+    .neo {
+      background: #f8f1eb;
+      border-radius: 1rem;
+      box-shadow:
+        8px 8px 20px #d9cfc9,
+        -8px -8px 20px #ffffff;
+    }
+
+    .neo-inset {
+      background: #f8f1eb;
+      border-radius: 1rem;
+      box-shadow:
+        inset 6px 6px 12px #d9cfc9,
+        inset -6px -6px 12px #ffffff;
+    }
+
+    /* Navbar menu items (moved from sidebar -> header) */
+    .menu-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: #444;
+      font-weight: 600;
+      padding: 0.45rem 0.6rem;
+      border-radius: 0.5rem;
+      transition: all 0.18s ease;
+      text-decoration: none;
+    }
+    .menu-item:hover {
+      color: #fff;
+      background: linear-gradient(90deg, #f97316, #f7ad45);
+      transform: translateY(-2px);
+      box-shadow: 4px 4px 10px rgba(0,0,0,0.06);
+    }
+
+    /* Buttons Neumorphic */
+    .btn-neo {
+      background: #f8f1eb;
+      border-radius: 0.75rem;
+      box-shadow:
+        5px 5px 10px #d9cfc9,
+        -5px -5px 10px #ffffff;
+      transition: all 0.2s;
+    }
+    .btn-neo:active {
+      box-shadow:
+        inset 5px 5px 10px #d9cfc9,
+        inset -5px -5px 10px #ffffff;
+    }
+
+    /* Search bar (neumorphic look) */
+    .search-neo {
+      background: #f8f1eb;
+      border-radius: 2rem;
+      box-shadow:
+        inset 6px 6px 12px #d9cfc9,
+        inset -6px -6px 12px #ffffff;
+      padding: 0.6rem 1rem;
+    }
+    .search-neo input {
+      background: transparent;
+      border: 0;
+      outline: none;
+      width: 100%;
+      font-size: 15px;
+      color: #333;
+    }
+    .search-neo .search-btn {
+      background: transparent;
+      border: 0;
+      outline: none;
+      cursor: pointer;
+      color: #f97316;
+      font-size: 18px;
+    }
+
+    /* Recipe card (neumorphic) */
+    .recipe-card {
+      background: #f8f1eb;
+      border-radius: 1.25rem;
+      box-shadow:
+        10px 10px 20px #d9cfc9,
+        -10px -10px 20px #ffffff;
+      transition: all 0.3s ease;
+    }
+    .recipe-card:hover { transform: translateY(-6px); }
+
+    /* Match card typography */
+    .recipe-card h3 { font-size: 20px; color: #ff6600; }
+    .recipe-card p.text-base { font-size: 15px; }
+    .recipe-card p.text-sm { font-size: 13px; }
+    .recipe-card button { font-size: 15px; }
+
+    /* Accent buttons */
+    .accent-gradient {
+      background: linear-gradient(90deg, #f97316, #f7ad45);
+      color: white;
+    }
+
+    /* Responsive spacing tweaks */
+    @media (min-width: 1024px) {
+      header .nav-center { gap: 1.25rem; }
+    }
+
+    /* Modal styles (simple) */
+    .recipe-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 60;
+      padding: 1rem;
+    }
+    .recipe-modal {
+      max-height: 90vh;
+      overflow: auto;
+    }
+	/* Navbar font update */
+.nav-center .menu-item span,
+.nav-center .menu-item i {
+  font-family: 'Playfair Display', serif;
+  letter-spacing: 0.5px;
+}
+
+/* Center Random Recipe section */
+#randomBtn {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 auto;
+}
+
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- NAVBAR (sidebar content moved here) -->
+  <header class="flex items-center justify-between px-8 py-4 sticky top-0 z-40 neo">
+    <!-- Left: Brand -->
+    <div class="flex items-center gap-4">
+      <div class="rounded-full p-2 neo-inset">
+        <span style="color:#f97316; font-weight:700; font-size:20px;">🍳</span>
+      </div>
+      <h3 class="text-xl font-bold" style="color:#f97316;">Recipes</h3>
+    </div>
+
+    <!-- Center: Menu links (moved from sidebar) -->
+    <nav class="nav-center flex items-center justify-center gap-6">
+      <a class="menu-item" href="#"><i class="bx bx-home"></i><span>Home</span></a>
+      <a class="menu-item" href="#"><i class="bx bx-compass"></i><span>Explore</span></a>
+      <a class="menu-item" href="#"><i class="bx bx-category"></i><span>Category</span></a>
+      <a class="menu-item" href="#"><i class="bx bx-bookmark-heart"></i><span>Favorites</span></a>
+      <a class="menu-item" href="#"><i class="bx bx-info-circle"></i><span>About Us</span></a>
+    </nav>
+
+    <!-- Right: Profile -->
+    <div class="flex items-center gap-3">
+      <span class="text-sm font-medium">Hello, Chef</span>
+      <img src="https://i.pravatar.cc/40" alt="Profile" class="w-10 h-10 rounded-full border-2" />
+    </div>
+  </header>
+
+	<!-- Just below the <header> tag -->
+<section class="flex flex-col items-center text-center mt-10">
+  <h1 class="text-4xl md:text-5xl font-bold text-orange-600 mb-4">What's cooking this time?</h1>
+</section>
+
+<!-- Subtitle -->
+<p class="text-center text-gray-600 mb-10 text-lg">Find your next favorite dish and make every meal special.</p>
+
+
+  <!-- Centered Search (moved out of navbar, prominent and balanced) -->
+  <section class="flex justify-center items-center py-12 px-6">
+    <div class="w-full max-w-2xl search-neo flex items-center gap-3">
+      <input id="searchInput" type="text" placeholder="Search recipes..." aria-label="Search recipes">
+      <button id="searchBtn" class="search-btn"><i class="bx bx-search"></i></button>
+    </div>
+  </section>
+
+  <!-- Results (3-column grid on medium+) -->
+  <main id="results" class="grid gap-8 px-6 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3">
+    <!-- Recipe cards injected here -->
+
+    <!-- LANDING PAGE MOCKUP -->
+
+
+<!-- HERO SECTION -->
+<section class="flex flex-col items-center justify-center text-center py-16 px-6">
+  <h1 class="text-3xl md:text-4xl font-bold text-orange-600 mb-4">Discover Recipes from Around the World 🍲</h1>
+  <p class="text-gray-600 max-w-xl mb-8">
+    Explore new flavors, save your favorites, and bring global cuisine to your kitchen.
+  </p>
+  <button id="randomBtn" class="px-6 py-3 btn-neo text-orange-600 font-semibold">🎲 Try a Random Recipe</button>
+</section>
+
+
+
+
+  </main>
+
+  <!-- Navigation Buttons -->
+  <div class="flex justify-center gap-6 py-10">
+    <button id="backBtn" class="hidden btn-neo text-orange-600 font-medium px-6 py-2.5">Back</button>
+    <button id="loadMoreBtn" class="hidden btn-neo text-orange-600 font-medium px-6 py-2.5">Load More</button>
+  </div>
+
+  <!-- Scripts (integrated with TheMealDB) -->
+ <script>
+  const mealdbBase = "https://www.themealdb.com/api/json/v1/1";
+
+  let allMeals = [];
+  let offset = 0;
+  const pageSize = 15;
+  let query = "";
+
+  // Elements
+  const rBtn = document.getElementById("loadMoreBtn");
+  const bBtn = document.getElementById("backBtn");
+  const searchInput = document.getElementById("searchInput");
+  const searchBtn = document.getElementById("searchBtn");
+  const resultsDiv = document.getElementById("results");
+
+  // Favorites storage
+  let favorites = JSON.parse(localStorage.getItem("favorites")) || [];
+
+  // Ensure buttons hidden at start
+  rBtn.style.display = "none";
+  bBtn.style.display = "none";
+
+  // Template: create card
+  function createCard(meal, isFavorite = false) {
+    const summary = meal.strInstructions
+      ? meal.strInstructions.replace(/<[^>]*>?/gm, "").slice(0, 100) + "..."
+      : "No details available.";
+    return `
+      <div class="recipe-card overflow-hidden" data-id="${meal.idMeal}">
+        <img src="${meal.strMealThumb}" alt="${meal.strMeal}" class="w-full h-44 object-cover rounded-t-2xl">
+        <div class="p-5 flex flex-col gap-2">
+          <h3 class="font-semibold">${meal.strMeal}</h3>
+          <p class="text-base text-gray-500">
+            ${meal.strCategory ? meal.strCategory : "Uncategorized"} ${meal.strArea ? "• " + meal.strArea : ""}
+          </p>
+          <p class="text-sm text-gray-600 leading-relaxed">
+            ${summary}
+          </p>
+          <div class="flex gap-3 mt-4">
+            <button class="flex-1 px-3 py-2 btn-neo text-sm font-medium text-gray-700 save-btn">
+              ${isFavorite ? "Remove" : "Save"}
+            </button>
+            <button class="flex-1 px-3 py-2 btn-neo text-sm font-medium text-gray-700 accent-gradient cook-btn">Let’s Cook</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  // Render current page
+  function renderPage() {
+    resultsDiv.innerHTML = "";
+
+    if (!allMeals || allMeals.length === 0) {
+      resultsDiv.innerHTML = `<p class="col-span-full text-center text-gray-500">No recipes found.</p>`;
+      rBtn.style.display = "none";
+      bBtn.style.display = "none";
+      return;
+    }
+
+    const pageMeals = allMeals.slice(offset, offset + pageSize);
+    resultsDiv.innerHTML = pageMeals.map(m => createCard(m)).join("");
+
+    // Show/hide nav buttons
+    rBtn.style.display = (offset + pageSize < allMeals.length) ? "inline-block" : "none";
+    bBtn.style.display = (offset > 0) ? "inline-block" : "none";
+  }
+
+  // Fetch recipes
+  async function searchRecipe() {
+    query = searchInput.value.trim();
+    if (!query) {
+      resultsDiv.innerHTML = `<p class="col-span-full text-center text-gray-500">Please enter a search term.</p>`;
+      rBtn.style.display = "none";
+      bBtn.style.display = "none";
+      return;
+    }
+
+    const url = `${mealdbBase}/search.php?s=${encodeURIComponent(query)}`;
+
+    try {
+      const result = await fetch(url);
+      const data = await result.json();
+
+      allMeals = data.meals || [];
+      offset = 0;
+      renderPage();
+    } catch (err) {
+      console.error('Search error:', err);
+      resultsDiv.innerHTML = `<p class="col-span-full text-center text-gray-500">An error occurred. Try again.</p>`;
+      rBtn.style.display = "none";
+      bBtn.style.display = "none";
+    }
+  }
+
+  // Events
+  searchBtn.addEventListener("click", () => {
+    offset = 0;
+    searchRecipe();
+  });
+
+  searchInput.addEventListener("keydown", (e) => {
+    if (e.key === 'Enter') {
+      offset = 0;
+      searchRecipe();
+    }
+  });
+
+  rBtn.addEventListener("click", () => {
+    offset += pageSize;
+    renderPage();
+  });
+
+  bBtn.addEventListener("click", () => {
+    if (offset > 0) {
+      offset = Math.max(0, offset - pageSize);
+      renderPage();
+    }
+  });
+
+  // Show modal
+  function showModal(recipe) {
+    const ingredients = [];
+    for (let i = 1; i <= 20; i++) {
+      const ing = recipe['strIngredient' + i];
+      const measure = recipe['strMeasure' + i];
+      if (ing && ing.trim()) {
+        ingredients.push(`${measure ? measure.trim() : ''} ${ing.trim()}`.trim());
+      }
+    }
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'recipe-modal-backdrop';
+    backdrop.innerHTML = `
+      <div class="recipe-modal max-w-3xl w-full bg-white rounded-xl overflow-auto p-6 neo">
+        <div class="flex justify-between items-start gap-4">
+          <h2 class="text-2xl font-bold text-orange-600">${recipe.strMeal}</h2>
+          <button id="closeModal" class="text-xl btn-neo px-3 py-1">✕</button>
+        </div>
+        <img src="${recipe.strMealThumb}" class="w-full h-56 object-cover rounded mt-4"/>
+        <p class="mt-4"><strong>Category:</strong> ${recipe.strCategory || ''} ${recipe.strArea ? ' • ' + recipe.strArea : ''}</p>
+        <h3 class="mt-4 font-semibold">Ingredients</h3>
+        <ul class="list-disc ml-5">${ingredients.map(i => `<li>${i}</li>`).join('')}</ul>
+        <h3 class="mt-4 font-semibold">Instructions</h3>
+        <p class="whitespace-pre-line text-sm">${recipe.strInstructions || ''}</p>
+        ${recipe.strYoutube ? `<a class="inline-block mt-4 accent-gradient text-white px-4 py-2 rounded" href="${recipe.strYoutube}" target="_blank">Watch on YouTube</a>` : ''}
+      </div>
+    `;
+    document.body.appendChild(backdrop);
+
+    function close() { if (backdrop.parentNode) backdrop.parentNode.removeChild(backdrop); }
+    backdrop.querySelector('#closeModal').addEventListener('click', close);
+    backdrop.addEventListener('click', (e) => { if (e.target === backdrop) close(); });
+  }
+
+  // Delegated click handling
+  resultsDiv.addEventListener("click", async (e) => {
+    const saveBtn = e.target.closest(".save-btn");
+    const card = e.target.closest(".recipe-card");
+
+    // Save/Remove favorite
+    if (saveBtn && card) {
+      const recipeId = card.dataset.id;
+      const existing = favorites.find(f => f.idMeal === recipeId);
+
+      if (existing) {
+        favorites = favorites.filter(f => f.idMeal !== recipeId);
+      } else {
+        const res = await fetch(`${mealdbBase}/lookup.php?i=${recipeId}`);
+        const data = await res.json();
+        if (data.meals && data.meals[0]) favorites.push(data.meals[0]);
+      }
+
+      localStorage.setItem("favorites", JSON.stringify(favorites));
+      saveBtn.textContent = existing ? "Save" : "Remove";
+      return;
+    }
+
+    // Cook / modal
+    const clickedCard = e.target.closest(".recipe-card");
+    if (clickedCard && !saveBtn) {
+      const recipeId = clickedCard.dataset.id;
+      try {
+        const res = await fetch(`${mealdbBase}/lookup.php?i=${recipeId}`);
+        const data = await res.json();
+        const recipe = data.meals ? data.meals[0] : null;
+        if (recipe) showModal(recipe);
+      } catch (err) {
+        console.error('Detail fetch error:', err);
+        alert("Could not load recipe details.");
+      }
+    }
+  });
+
+  // Favorites nav
+  document.querySelector(".bx-bookmark-heart").parentElement.addEventListener("click", (e) => {
+    e.preventDefault();
+    if (favorites.length === 0) {
+      resultsDiv.innerHTML = `<p class="col-span-full text-center text-gray-500">No favorites yet.</p>`;
+      rBtn.style.display = "none";
+      bBtn.style.display = "none";
+      return;
+    }
+    resultsDiv.innerHTML = favorites.map(f => createCard(f, true)).join("");
+    rBtn.style.display = "none";
+    bBtn.style.display = "none";
+  });
+
+// Random recipe button
+document.getElementById("randomBtn").addEventListener("click", async () => {
+  try {
+    const res = await fetch(`${mealdbBase}/random.php`);
+    const data = await res.json();
+    if (data.meals && data.meals[0]) {
+      allMeals = [data.meals[0]]; // show just the random one
+      offset = 0;
+      renderPage();
+      rBtn.style.display = "none";
+      bBtn.style.display = "none";
+    }
+  } catch (err) {
+    console.error("Random recipe error:", err);
+  }
+});
+
+
+</script>
+
+</body>
+</html>
